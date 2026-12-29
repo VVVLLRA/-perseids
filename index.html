@@ -1,11 +1,74 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>gen</title>
-    <link rel="stylesheet" href="stylesheets/style.css" />
-    <script defer src="javascripts/scripts.js"></script>
-  </head>
-  <body></body>
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>ПЕРСЕИДЫ. Звёздный синтезатор</title>
+  <meta
+    name="description"
+    content="Рисуйте ноты на звёздной карте и управляйте метеорным потоком в трёхголосном синтезаторе."
+  />
+  <link rel="stylesheet" href="style.css" />
+  <noscript>Для игры на звёздной карте включите JavaScript.</noscript>
+  <header>
+    <h1>
+      <svg aria-hidden="true" viewBox="0 0 42 42" fill="currentColor">
+        <path
+          d="M0 26h11v-4h3V10h3v12h4v3h10v3H20v4h-3v10h-3V31h-4v-3H0M21 19 41 0 27 17ZM23 22 42 10 29 22ZM18 15 29 0 21 16Z"
+        /></svg
+      >ПЕРСЕИДЫ
+    </h1>
+    <div class="transport">
+      <button id="play" title="Пуск или пауза (пробел)"></button
+      ><button id="stop" title="Остановить и вернуться в начало"></button
+      ><button id="rec" title="Записать звук"></button>
+      <label
+        ><input id="tempo" type="number" min="40" max="240" aria-label="Темп" />
+        уд/мин</label
+      >
+      <div id="levels"></div>
+    </div>
+    <div class="right">
+      <select id="preset" aria-label="Пресет"></select
+      ><button id="help" title="Инструкция">?</button>
+    </div>
+  </header>
+  <main>
+    <canvas id="sky" aria-label="Звёздная карта секвенсора"></canvas>
+    <div class="caption">
+      <span>Звёздная карта</span><span id="position">01 / 16</span>
+    </div>
+    <div id="tools"></div>
+  </main>
+  <section id="tracks"></section>
+  <section id="panel"></section>
+  <dialog>
+    <button id="close" aria-label="Закрыть">×</button>
+    <h2>Как играть</h2>
+    <p>
+      Выберите дорожку по названию. Щёлкните на небе, чтобы добавить ноту. Чем
+      левее точка, тем раньше звучит нота. Чем выше точка, тем выше звук.
+      Перетаскивайте звёзды и начала метеоров. Один шаг вмещает одну ноту
+      каждого голоса.
+    </p>
+    <p>
+      Колесо над точкой или вертикальное движение в режиме размера меняет силу
+      удара. Правая кнопка удаляет. Клетки дорожки включают и выключают ноты.
+    </p>
+    <p>
+      Пробел запускает и приостанавливает цикл. Клавиши 1, 2 и 3 выбирают голос. На дорожке «Пришельцы» пиксельные персонажи издают короткие электронные сигналы.
+      Играйте вживую клавишами Ф Ы В А П Р О Л. Стрелки на выбранном шаге меняют
+      высоту, а вместе с Shift меняют силу.
+    </p>
+    <p>
+      Дрейф сдвигает ноты по ладу. Плотность добавляет метеоры между шагами.
+      Модулятор плавно меняет частоту фильтра.
+    </p>
+    <p>
+      Кнопка с кругом запускает запись. Повторное нажатие скачивает звук. Пресеты
+      заменяют все три дорожки.
+    </p>
+  </dialog>
+  <script type="module" src="ui.js"></script>
 </html>

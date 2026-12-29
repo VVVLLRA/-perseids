@@ -1,0 +1,371 @@
+import {
+  state as s,
+  names,
+  params,
+  presets,
+  preset,
+  randomize,
+  waves,
+  clamp,
+} from "./state.js";
+import { start, stream, update } from "./audio.js";
+import { toggle, hit, reset } from "./sequencer.js";
+import { coords, animate, alienPath } from "./sky.js";
+const $ = (q) => document.querySelector(q),
+  voice = () => s.voices[s.active],
+  sky = $("#sky");
+const symbols = ["star", "meteor", "alien"];
+const paths = {
+  alien: alienPath,
+  play: "M6 3L21 12 6 21Z",
+  pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+  stop: "M5 5h14v14H5Z",
+  rec: "M5 12a7 7 0 1 1 14 0a7 7 0 1 1-14 0",
+  star: "M12 0l2 9 10 3-10 2-2 10-2-10-10-2 10-3Z",
+  meteor: "M3 19L23 2 7 21ZM2 15L17 4 3 12ZM10 21L22 9 14 20Z",
+  move: "M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4",
+  size: "M3 12a9 9 0 1 1 18 0a9 9 0 1 1-18 0M9 12a3 3 0 1 1 6 0a3 3 0 1 1-6 0",
+  erase: "M3 14l11-11 7 7-11 11H9zM8 9l7 7M10 21h11",
+  dice: "M3 3h18v18H3zM7 7h2v2H7zM11 11h2v2h-2zM15 15h2v2h-2z",
+  trash: "M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 9v9M14 9v9",
+  sound: "M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14",
+  mute: "M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6",
+};
+const icon = (k) =>
+  '<svg aria-hidden="true" viewBox="0 0 24 24" ' +
+  (["play", "stop", "rec", "pause", ...symbols].includes(k)
+    ? 'fill="currentColor"'
+    : 'stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"') +
+  '><path d="' +
+  paths[k] +
+  '"/></svg>';
+function button(parent, k, title, fn, label = "") {
+  const el = document.createElement("button");
+  el.title = title;
+  if (!label && title) el.setAttribute("aria-label", title);
+  el.innerHTML = (k ? icon(k) : "") + label;
+  el.onclick = fn;
+  parent.append(el);
+  return el;
+}
+const options = (a) =>
+  a.map((x, i) => '<option value="' + i + '">' + x + "</option>").join("");
+$("#preset").innerHTML = options(presets);
+$("#preset").onchange = (e) => {
+  preset(+e.target.value);
+  render();
+  update();
+};
+$("#tempo").oninput = (e) => {
+  if (e.target.value && e.target.validity.valid) {
+    s.tempo = +e.target.value;
+    update();
+  }
+};
+$("#tempo").onchange = (e) => (e.target.value = s.tempo);
+$("#help").onclick = () => $("dialog").showModal();
+$("#close").onclick = () => $("dialog").close();
+$("#levels").innerHTML = "<div>Л<i></i></div><div>П<i></i></div>";
+for (const id of ["play", "stop", "rec"]) $("#" + id).innerHTML = icon(id);
+$("#play").onclick = () => {
+  toggle();
+  transport();
+};
+$("#stop").onclick = () => {
+  reset();
+  transport();
+};
+function transport() {
+  $("#play").innerHTML = icon(s.playing ? "pause" : "play");
+  refresh();
+}
+let recorder;
+$("#rec").onclick = () => {
+  if (recorder?.state === "recording") {
+    recorder.stop();
+    return;
+  }
+  start();
+  try {
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = ({ data }) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(data);
+      a.download =
+        "Персеиды-" +
+        Date.now() +
+        (data.type.includes("mp4")
+          ? ".m4a"
+          : data.type.includes("ogg")
+            ? ".ogg"
+            : ".webm");
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    };
+    recorder.onstop = () => $("#rec").classList.remove("on");
+    recorder.start();
+    $("#rec").classList.add("on");
+  } catch {
+    alert("Браузер не поддерживает запись звука");
+  }
+};
+let tool = 0;
+["star", "move", "size", "erase", "dice"].forEach((k, i) => {
+  const b = button(
+    $("#tools"),
+    k,
+    ["Рисовать", "Перемещать", "Размер", "Стирать", "Случайная партия"][i],
+    () => {
+      if (i === 4) {
+        randomize(voice());
+        refresh();
+        return;
+      }
+      tool = i;
+      $("#tools .on").classList.remove("on");
+      b.classList.add("on");
+    },
+    ["Рисовать", "Двигать", "Размер", "Стирать", "Случайно"][i],
+  );
+  if (!i) b.className = "on";
+});
+const cells = [];
+function refresh() {
+  $("#position").textContent =
+    String(Math.max(1, s.step + 1)).padStart(2, "0") + " / 16";
+  s.voices.forEach((v, j) =>
+    v.notes.forEach((n, i) => {
+      const b = cells[j][i];
+      b.className =
+        "cell" + (n ? " filled" : "") + (s.step === i ? " now" : "");
+      b.style.setProperty("--v", (n ? n.v * 0.24 : 0) + "px");
+      b.setAttribute("aria-pressed", !!n);
+      b.title =
+        "Шаг " + (i + 1) + (n ? ", высота " + n.y + ", сила " + n.v : "");
+    }),
+  );
+}
+function preview(v, n, i) {
+  start();
+  hit(v, n, undefined, i);
+}
+function select(j) {
+  s.active = j;
+  render();
+}
+function render() {
+  $("#tempo").value = s.tempo;
+  $("#tracks").replaceChildren();
+  s.voices.forEach((v, j) => {
+    const row = document.createElement("div");
+    row.className =
+      "row" + (j === s.active ? " chosen" : "") + (v.mute ? " muted" : "");
+    row.style.setProperty("--c", j ? "var(--gold)" : "var(--violet)");
+    $("#tracks").append(row);
+    button(
+      row,
+      symbols[j],
+      "Настроить голос",
+      () => select(j),
+      names[j],
+    ).className = "voice";
+    button(
+      row,
+      v.mute ? "mute" : "sound",
+      v.mute ? "Включить" : "Заглушить",
+      () => {
+        v.mute = !v.mute;
+        update();
+        render();
+      },
+    );
+    const lane = document.createElement("div");
+    lane.className = "lane";
+    row.append(lane);
+    cells[j] = v.notes.map((_, i) => {
+      const b = button(
+        lane,
+        null,
+        "",
+        () => {
+          if (v.notes[i]) v.notes[i] = null;
+          else preview(v, (v.notes[i] = { y: 10, v: 72 }), i);
+          refresh();
+        },
+        String(i + 1).padStart(2, "0"),
+      );
+      b.onkeydown = (e) => {
+        if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+        e.preventDefault();
+        const n = (v.notes[i] ??= { y: 10, v: 72 }),
+          dir = e.key === "ArrowUp" ? 1 : -1;
+        if (e.shiftKey) n.v = clamp(n.v + dir * 5, 100, 5);
+        else n.y = clamp(n.y + dir, 22);
+        preview(v, n, i);
+        refresh();
+      };
+      return b;
+    });
+    button(row, "trash", "Очистить дорожку", () => {
+      v.notes.fill(null);
+      refresh();
+    });
+  });
+  refresh();
+  const panel = $("#panel"),
+    v = voice();
+  panel.replaceChildren();
+  panel.style.setProperty("--c", v.id ? "var(--gold)" : "var(--violet)");
+  function group(title, keys) {
+    const el = document.createElement("div");
+    el.className = "group";
+    el.style.setProperty("--count", keys.length || 2);
+    el.innerHTML = "<h3>" + title + "</h3>";
+    panel.append(el);
+    keys.forEach((k) => knob(el, v, k));
+    return el;
+  }
+  const osc = group(names[v.id], []);
+  osc.querySelector("h3").insertAdjacentHTML("afterbegin", icon(symbols[v.id]));
+  for (const [k, list] of [
+    ["wave", waves],
+    ["filter", ["ФНЧ", "ФВЧ", "Полосовой"]],
+  ]) {
+    const el = document.createElement("select");
+    el.innerHTML = options(list);
+    el.value = v[k];
+    el.title = k === "wave" ? "Форма волны" : "Фильтр";
+    el.onchange = () => {
+      v[k] = +el.value;
+      update();
+    };
+    osc.append(el);
+  }
+  group("Микшер", ["volume", "pan"]);
+  group("Фильтр", ["cut", "q"]);
+  group("Огибающая", ["a", "d", "s", "r"]);
+  group("Эффекты", ["delay", "verb", "noise", "drive"]);
+  group("Модулятор", ["rate", "depth"]);
+  group(
+    "Секвенсор",
+    v.id === 1 ? ["chance", "drift", "density"] : ["chance", "drift"],
+  );
+}
+function knob(parent, v, k) {
+  const [title, min, max] = params[k],
+    step = max > 100 ? 5 : max === 12 ? 0.1 : 1;
+  const el = document.createElement("div");
+  el.className = "knob";
+  el.title = title + ", тяните вверх или вниз";
+  el.tabIndex = 0;
+  el.role = "slider";
+  el.setAttribute("aria-label", title);
+  el.setAttribute("aria-valuemin", min);
+  el.setAttribute("aria-valuemax", max);
+  el.innerHTML =
+    '<div class="dial"><i></i></div>' + title + "<output></output>";
+  parent.append(el);
+  function draw() {
+    el.style.setProperty("--arc", ((v[k] - min) / (max - min)) * 280 + "deg");
+    el.lastChild.textContent =
+      v[k] +
+      (["a", "d", "r"].includes(k)
+        ? " мс"
+        : ["cut", "rate"].includes(k)
+          ? " Гц"
+          : k === "q"
+            ? ""
+            : "%");
+    el.setAttribute("aria-valuenow", v[k]);
+  }
+  function set(x) {
+    v[k] = +clamp(x, max, min).toFixed(step < 1 ? 1 : 0);
+    update();
+    draw();
+  }
+  el.onpointerdown = (e) => {
+    const y = e.clientY,
+      old = v[k];
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = (e) => set(old + ((y - e.clientY) * (max - min)) / 150);
+  };
+  el.onlostpointercapture = () => (el.onpointermove = null);
+  el.onkeydown = (e) => {
+    if (e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      set(v[k] + (["ArrowUp", "ArrowRight"].includes(e.key) ? step : -step));
+    }
+  };
+  el.onwheel = (e) => {
+    e.preventDefault();
+    set(v[k] - Math.sign(e.deltaY) * step);
+  };
+  draw();
+}
+sky.oncontextmenu = (e) => e.preventDefault();
+sky.onpointerdown = (e) => {
+  let [i, y] = coords(e);
+  const v = voice();
+  if (e.button === 2 || tool === 3) {
+    v.notes[i] = null;
+    refresh();
+    return;
+  }
+  if (tool && !v.notes[i]) return;
+  const n = (v.notes[i] ??= { y, v: 75 }),
+    old = n.v,
+    top = e.clientY;
+  if (!tool) n.y = y;
+  sky.setPointerCapture(e.pointerId);
+  sky.onpointermove = (e) => {
+    const [x, y] = coords(e);
+    if (tool === 2) n.v = clamp(Math.round(old + top - e.clientY), 100, 5);
+    else if (!v.notes[x] || x === i) {
+      v.notes[i] = null;
+      v.notes[x] = n;
+      i = x;
+      n.y = y;
+    }
+    refresh();
+  };
+  preview(v, n, i);
+  refresh();
+};
+sky.onlostpointercapture = () => (sky.onpointermove = null);
+sky.onwheel = (e) => {
+  const n = voice().notes[coords(e)[0]];
+  if (n) {
+    e.preventDefault();
+    n.v = clamp(n.v - Math.sign(e.deltaY) * 5, 100, 5);
+    refresh();
+  }
+};
+document.addEventListener("keydown", (e) => {
+  if (
+    e.repeat ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.altKey ||
+    $("dialog").open ||
+    e.target.matches("input,select")
+  )
+    return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    $("#play").click();
+  }
+  if (["1", "2", "3"].includes(e.key)) select(+e.key - 1);
+  const i = [
+    "KeyA",
+    "KeyS",
+    "KeyD",
+    "KeyF",
+    "KeyG",
+    "KeyH",
+    "KeyJ",
+    "KeyK",
+  ].indexOf(e.code);
+  if (i >= 0) preview(voice(), { y: i + 5, v: 90 }, i * 2);
+});
+render();
+animate(refresh);
