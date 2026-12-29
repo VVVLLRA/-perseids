@@ -14,6 +14,15 @@ import { coords, animate, alienPath } from "./sky.js";
 const $ = (q) => document.querySelector(q),
   voice = () => s.voices[s.active],
   sky = $("#sky");
+// Keep the desktop proportions when a large viewport would stretch the atlas.
+let scale;
+function fitInstrument() {
+  scale = Math.max(1, Math.min(innerWidth / 1470, innerHeight / 900));
+  document.body.style.setProperty("--instrument-scale", scale);
+}
+fitInstrument();
+window.addEventListener("resize", fitInstrument);
+
 const symbols = ["star", "meteor", "alien"];
 const paths = {
   alien: alienPath,
@@ -287,7 +296,7 @@ function knob(parent, v, k) {
     const y = e.clientY,
       old = v[k];
     el.setPointerCapture(e.pointerId);
-    el.onpointermove = (e) => set(old + ((y - e.clientY) * (max - min)) / 150);
+    el.onpointermove = (e) => set(old + ((y - e.clientY) * (max - min)) / (150 * scale));
   };
   el.onlostpointercapture = () => (el.onpointermove = null);
   el.onkeydown = (e) => {
@@ -319,7 +328,7 @@ sky.onpointerdown = (e) => {
   sky.setPointerCapture(e.pointerId);
   sky.onpointermove = (e) => {
     const [x, y] = coords(e);
-    if (tool === 2) n.v = clamp(Math.round(old + top - e.clientY), 100, 5);
+    if (tool === 2) n.v = clamp(Math.round(old + (top - e.clientY) / scale), 100, 5);
     else if (!v.notes[x] || x === i) {
       v.notes[i] = null;
       v.notes[x] = n;

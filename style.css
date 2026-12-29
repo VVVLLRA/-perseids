@@ -10,7 +10,8 @@ html {
 body:has(#sky):not(:has(#run)) {
   margin: auto;
   max-width: var(--container);
-  min-height: 100dvh;
+  zoom: var(--instrument-scale, 1);
+  height: min(1050px, calc(100dvh / var(--instrument-scale, 1)));
   background: transparent;
   padding: var(--space-sm);
   display: grid;
@@ -344,6 +345,7 @@ dialog::backdrop {
 @media (max-width: 900px) {
   body:has(#sky):not(:has(#run)) {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
     grid-template-rows: auto max(400px, 55dvh) auto auto;
     padding: var(--space-2xs);
   }

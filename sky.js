@@ -18,10 +18,11 @@ const X = (i) => ((i + 0.5) * w) / 16,
   Y = (y) => h * 0.735 - (y * (h * 0.735 - 62)) / 22;
 export function coords(e) {
   const r = sky.getBoundingClientRect();
+  const y = ((e.clientY - r.top) * h) / r.height;
   return [
-    clamp(Math.floor(((e.clientX - r.left) * 16) / w), 15),
+    clamp(Math.floor(((e.clientX - r.left) * 16) / r.width), 15),
     clamp(
-      Math.round(((h * 0.735 - e.clientY + r.top) * 22) / (h * 0.735 - 62)),
+      Math.round(((h * 0.735 - y) * 22) / (h * 0.735 - 62)),
       22,
     ),
   ];
