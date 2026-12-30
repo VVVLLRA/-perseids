@@ -520,7 +520,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Delete" || e.key === "Backspace") {
     e.preventDefault();
-    const cell = e.target.closest(".cell");
+    const cell = e.target instanceof Element ? e.target.closest(".cell") : null;
     if (cell) {
       const row = cell.closest(".row");
       const voiceId = [...document.querySelectorAll(".row")].indexOf(row);
@@ -531,7 +531,7 @@ document.addEventListener("keydown", (e) => {
         refresh();
       }
     } else {
-      $("#tools").children[0].click();
+      $("#tools").children[2].click();
     }
     return;
   }
