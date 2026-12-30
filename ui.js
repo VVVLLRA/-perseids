@@ -223,13 +223,13 @@ $("#rec").onclick = () => {
   }
 };
 let tool = 0;
-["star", "move", "size", "erase", "dice"].forEach((k, i) => {
+["star", "size", "erase", "dice"].forEach((k, i) => {
   const b = button(
     $("#tools"),
     k,
-    ["Рисовать", "Перемещать", "Размер", "Стирать", "Случайная партия"][i],
+    ["Разместить", "Размер", "Стирать", "Случайная партия"][i],
     () => {
-      if (i === 4) {
+      if (i === 3) {
         checkpoint();
         randomize(voice());
         refresh();
@@ -239,9 +239,9 @@ let tool = 0;
       tool = i;
       b.setAttribute("aria-pressed", true);
     },
-    ["Рисовать", "Двигать", "Размер", "Стирать", "Случайно"][i],
+    ["Разместить", "Размер", "Стирать", "Случайно"][i],
   );
-  if (i < 4) b.setAttribute("aria-pressed", i === 0);
+  if (i < 3) b.setAttribute("aria-pressed", i === 0);
 });
 const cells = [];
 function refresh() {
@@ -438,10 +438,25 @@ function knob(parent, v, k) {
   draw();
 }
 sky.oncontextmenu = (e) => e.preventDefault();
+let lastTouchTap, touchStart;
 sky.onpointerdown = (e) => {
   let [i, y] = coords(e);
   const v = voice();
-  if (e.button === 2 || tool === 3) {
+  if (e.pointerType === "touch") {
+    const now = performance.now();
+    touchStart = { x: e.clientX, y: e.clientY };
+    if (lastTouchTap?.i === i && now - lastTouchTap.time < 420 && v.notes[i]) {
+      checkpoint();
+      v.notes[i] = null;
+      lastTouchTap = touchStart = null;
+      refresh();
+      return;
+    }
+    lastTouchTap = { i, time: now };
+  } else {
+    lastTouchTap = touchStart = null;
+  }
+  if (e.button === 2 || tool === 2) {
     if (v.notes[i]) checkpoint();
     v.notes[i] = null;
     refresh();
@@ -455,8 +470,13 @@ sky.onpointerdown = (e) => {
   if (!tool) n.y = y;
   sky.setPointerCapture(e.pointerId);
   sky.onpointermove = (e) => {
+    if (
+      touchStart &&
+      Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 8
+    )
+      lastTouchTap = null;
     const [x, y] = coords(e);
-    if (tool === 2)
+    if (tool === 1)
       n.v = clamp(Math.round(old + (top - e.clientY) / scale), 100, 5);
     else if (!v.notes[x] || x === i) {
       v.notes[i] = null;
@@ -511,7 +531,7 @@ document.addEventListener("keydown", (e) => {
         refresh();
       }
     } else {
-      $("#tools").children[3].click();
+      $("#tools").children[0].click();
     }
     return;
   }

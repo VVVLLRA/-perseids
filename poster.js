@@ -51,6 +51,10 @@ let timer,
   beats = 0,
   stepCount = -1,
   lastStep;
+let direction = 1,
+  lastSpace = 0,
+  scrollPhase = 0,
+  lastDrawBeat = 0;
 
 function draw(move = false) {
   const w = canvas.width,
@@ -66,11 +70,14 @@ function draw(move = false) {
     return { x: u * limitX, y: v * limitY, width, height, limitX, limitY };
   });
   if (move) jump(boxes, Math.min(w, h) * 0.055);
+  scrollPhase = (scrollPhase + direction * (beats - lastDrawBeat)) % 8;
+  scrollPhase = (scrollPhase + 8) % 8;
+  lastDrawBeat = beats;
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = style.color;
   ctx.font = "13px KeletiPoster, " + style.fontFamily;
-  const offset = Math.round(w * ((beats % 8) / 8));
-  // Draw the part crossing the right edge at the left edge in the same frame.
+  const offset = Math.round(w * (scrollPhase / 8));
+  // Draw the part crossing an edge at the opposite edge in the same frame.
   for (const shift of [offset, offset - w]) {
     for (const [i, { x, y, width }] of boxes.entries()) {
       if (x + shift >= w || x + shift + width < 0) continue;
@@ -88,6 +95,23 @@ function draw(move = false) {
     }
   }
 }
+
+document.addEventListener("keydown", (event) => {
+  if (
+    event.code !== "Space" ||
+    event.repeat ||
+    guide.open ||
+    event.target instanceof HTMLInputElement
+  )
+    return;
+  event.preventDefault();
+  const now = performance.now();
+  if (now - lastSpace < 420) {
+    direction *= -1;
+    lastSpace = 0;
+    draw();
+  } else lastSpace = now;
+});
 
 function tick(now) {
   const previous = Math.floor(beats);
