@@ -10,7 +10,7 @@ import {
 } from "./state.js";
 import { start, stream, update } from "./audio.js";
 import { toggle, hit, reset } from "./sequencer.js";
-import { coords, animate, alienPath } from "./sky.js";
+import { coords, animate } from "./sky.js?v=2";
 const $ = (q) => document.querySelector(q),
   voice = () => s.voices[s.active],
   sky = $("#sky");
@@ -48,6 +48,7 @@ const icon = (k) =>
   '><path d="' +
   paths[k] +
   '"/></svg>';
+$("h1 a").insertAdjacentHTML("beforeend", icon("alien"));
 function button(parent, k, title, fn, label = "") {
   const el = document.createElement("button");
   el.title = title;
@@ -65,13 +66,23 @@ $("#preset").onchange = (e) => {
   render();
   update();
 };
-$("#tempo").oninput = (e) => {
-  if (e.target.value && e.target.validity.valid) {
-    s.tempo = +e.target.value;
-    update();
-  }
+const tempo = $("#tempo");
+function showTempo() {
+  tempo.value = s.tempo;
+  $("#slower").disabled = s.tempo <= +tempo.min;
+  $("#faster").disabled = s.tempo >= +tempo.max;
+}
+function setTempo(value) {
+  s.tempo = value;
+  showTempo();
+  update();
+}
+tempo.oninput = () => {
+  if (tempo.value && tempo.validity.valid) setTempo(tempo.valueAsNumber);
 };
-$("#tempo").onchange = (e) => (e.target.value = s.tempo);
+tempo.onchange = showTempo;
+$("#slower").onclick = () => setTempo(s.tempo - 1);
+$("#faster").onclick = () => setTempo(s.tempo + 1);
 $("#help").onclick = () => $("dialog").showModal();
 $("#close").onclick = () => $("dialog").close();
 $("#levels").innerHTML = "<div>Л<i></i></div><div>П<i></i></div>";
@@ -163,7 +174,7 @@ function select(j) {
   render();
 }
 function render() {
-  $("#tempo").value = s.tempo;
+  showTempo();
   $("#tracks").replaceChildren();
   s.voices.forEach((v, j) => {
     const row = document.createElement("div");

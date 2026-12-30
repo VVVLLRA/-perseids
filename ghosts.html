@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Пришельцы — Персеиды</title>
+    <link rel="stylesheet" href="poster.css?v=17" />
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Управление плакатом">
+        <h1>
+          <a
+            href="./index.html"
+            aria-label="Персеиды. Вернуться к синтезатору"
+            title="К синтезатору"
+            >ПЕРСЕИДЫ <svg aria-hidden="true" viewBox="0 0 24 24"><path /></svg
+          ></a>
+        </h1>
+        <div class="controls">
+          <div class="tempo">
+            <button type="button" id="slower" aria-label="Уменьшить темп">
+              −
+            </button>
+            <input
+              id="tempo"
+              type="number"
+              inputmode="numeric"
+              min="40"
+              max="240"
+              value="220"
+              aria-label="Темп в ударах в минуту"
+            />
+            <button type="button" id="faster" aria-label="Увеличить темп">
+              +
+            </button>
+          </div>
+          <label for="tempo">уд/мин</label>
+        </div>
+        <div class="actions">
+          <button id="pause" type="button">Пауза</button>
+          <button id="music" type="button" aria-pressed="true">Музыка</button>
+          <button
+            id="help"
+            type="button"
+            aria-label="Инструкция"
+            aria-haspopup="dialog"
+            title="Инструкция"
+          >
+            ?
+          </button>
+        </div>
+      </nav>
+    </header>
+    <button id="poster" type="button" aria-label="Приостановить анимацию">
+      <canvas
+        aria-label="Кинетический плакат с пиксельными пришельцами"
+      ></canvas>
+    </button>
+    <dialog aria-labelledby="guide">
+      <form method="dialog"><button aria-label="Закрыть">×</button></form>
+      <h2 id="guide">Как управлять плакатом</h2>
+      <p>
+        Музыка включена по умолчанию. Нажмите «Музыка», чтобы выключить звук.
+        Повторное нажатие вернёт его. Если браузер заблокировал автозапуск,
+        нажмите на поле темпа. Каждый удар совпадает с прыжком текста и
+        пришельцев.
+      </p>
+      <p>
+        Клавиши «+» и → ускоряют темп, «−» и ← замедляют его. Шаг — 1 уд/мин. На экране используйте кнопки «+» и «−».
+        Можно ввести число
+        от 40 до 240 уд/мин. Чем выше темп, тем быстрее плакат движется вправо.
+      </p>
+      <p>
+        Нажмите «Пауза» или коснитесь плаката, чтобы остановить движение и звук.
+        Нажмите ещё раз, чтобы продолжить.
+      </p>
+      <p>Чтобы вернуться к синтезатору, нажмите «Персеиды».</p>
+    </dialog>
+    <noscript>Для просмотра анимации включите JavaScript.</noscript>
+    <script src="tempo-keys.js?v=3"></script>
+    <script src="aliens.js?v=2"></script>
+    <script src="motion.js?v=3"></script>
+    <script src="poster.js?v=17"></script>
+  </body>
+</html>

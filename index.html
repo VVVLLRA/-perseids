@@ -9,26 +9,39 @@
     name="description"
     content="Рисуйте ноты на звёздной карте и управляйте метеорным потоком в трёхголосном синтезаторе."
   />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <noscript>Для игры на звёздной карте включите JavaScript.</noscript>
   <header>
     <h1>
-      <svg aria-hidden="true" viewBox="0 0 42 42" fill="currentColor">
-        <path
-          d="M0 26h11v-4h3V10h3v12h4v3h10v3H20v4h-3v10h-3V31h-4v-3H0M21 19 41 0 27 17ZM23 22 42 10 29 22ZM18 15 29 0 21 16Z"
-        /></svg
-      >ПЕРСЕИДЫ
+      <a href="ghosts.html" target="_blank" rel="noopener" title="Пришельцы в новой вкладке" aria-label="Персеиды. Открыть плакат с пришельцами в новой вкладке">
+        ПЕРСЕИДЫ
+      </a>
     </h1>
     <div class="transport">
       <button id="play" title="Пуск или пауза (пробел)"></button
       ><button id="stop" title="Остановить и вернуться в начало"></button
       ><button id="rec" title="Записать звук"></button>
-      <label
-        ><input id="tempo" type="number" min="40" max="240" aria-label="Темп" />
-        уд/мин</label
-      >
-      <div id="levels"></div>
     </div>
+    <div class="controls">
+      <div class="tempo">
+        <button type="button" id="slower" aria-label="Уменьшить темп">
+          −
+        </button>
+        <input
+          id="tempo"
+          type="number"
+          inputmode="numeric"
+          min="40"
+          max="240"
+          aria-label="Темп в ударах в минуту"
+        />
+        <button type="button" id="faster" aria-label="Увеличить темп">
+          +
+        </button>
+      </div>
+      <label for="tempo">уд/мин</label>
+    </div>
+    <div id="levels"></div>
     <div class="right">
       <div class="preset-field">
         <select id="preset" aria-label="Пресет"></select>
@@ -60,8 +73,11 @@
     </p>
     <p>
       Пробел запускает и приостанавливает цикл. Клавиши 1, 2 и 3 выбирают голос. На дорожке «Пришельцы» пиксельные персонажи издают короткие электронные сигналы.
-      Играйте вживую клавишами Ф Ы В А П Р О Л. Стрелки на выбранном шаге меняют
-      высоту, а вместе с Shift меняют силу.
+      Играйте вживую клавишами Ф Ы В А П Р О Л.
+    </p>
+    <p>
+      Клавиши «+», → и ↑ увеличивают темп, а «−», ← и ↓ уменьшают его. Шаг — 1 уд/мин. На экране используйте кнопки «+» и «−».
+      Можно ввести число от 40 до 240 уд/мин.
     </p>
     <p>
       Для настройки звука потяните круглый регулятор вверх или вниз.
@@ -73,5 +89,7 @@
       заменяют все три дорожки.
     </p>
   </dialog>
-  <script type="module" src="ui.js"></script>
+  <script src="tempo-keys.js?v=3"></script>
+  <script src="aliens.js?v=2"></script>
+  <script type="module" src="ui.js?v=3"></script>
 </html>
