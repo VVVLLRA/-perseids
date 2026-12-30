@@ -1,3 +1,4 @@
+import { loadComposition, saveComposition } from "./composition.js?v=2";
 import {
   state as s,
   names,
@@ -61,6 +62,19 @@ function button(parent, k, title, fn, label = "") {
 const options = (a) =>
   a.map((x, i) => '<option value="' + i + '">' + x + "</option>").join("");
 $("#preset").innerHTML = options(presets);
+const saved = loadComposition();
+if (saved) {
+  Object.assign(s, saved);
+  $("#preset").value = s.preset;
+}
+window.addEventListener("pagehide", () => {
+  reset();
+  transport();
+  saveComposition($("#preset").value);
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) setTempo(loadComposition()?.tempo ?? s.tempo);
+});
 $("#preset").onchange = (e) => {
   preset(+e.target.value);
   render();

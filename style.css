@@ -3,7 +3,7 @@
  * axes: light/mono/neutral · posture: committed · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V4 · weakest: E, distinguish voices by shape */
 @import "tokens.css";
-@import "base.css?v=5";
+@import "base.css?v=6";
 html {
   background: var(--dots), var(--color-paper);
 }
@@ -85,10 +85,6 @@ svg {
   width: 20px;
   height: 20px;
   flex: none;
-}
-h1 svg {
-  width: 36px;
-  height: 36px;
 }
 button,
 input,
@@ -463,10 +459,6 @@ dialog::backdrop {
     height: 44px;
     font-size: 24px;
     gap: var(--space-xs);
-  }
-  h1 svg {
-    width: 24px;
-    height: 24px;
   }
   .right {
     grid-area: 1 / 2;

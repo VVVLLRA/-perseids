@@ -57,6 +57,13 @@ video {
   height: auto;
   display: block;
 }
+h1 svg {
+  width: 0.92em;
+  height: 0.92em;
+  flex: none;
+  fill: currentColor;
+  transform: translateY(-0.12em);
+}
 svg {
   display: block;
 }

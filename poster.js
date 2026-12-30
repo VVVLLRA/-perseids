@@ -1,29 +1,42 @@
+import { state } from "./state.js";
+import { ctx as audio, update } from "./audio.js";
+import { toggle } from "./sequencer.js";
+import { loadComposition, saveComposition } from "./composition.js?v=2";
+
 const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d");
 const poster = document.querySelector("#poster");
 const pause = document.querySelector("#pause");
 const music = document.querySelector("#music");
-const back = document.querySelector("nav a");
 document.querySelector("h1 path").setAttribute("d", alienPath);
 const tempo = document.querySelector("#tempo");
 const slower = document.querySelector("#slower");
 const faster = document.querySelector("#faster");
 const guide = document.querySelector("dialog");
 document.querySelector("#help").onclick = () => guide.showModal();
-let bpm = tempo.valueAsNumber;
+const saved = loadComposition();
+if (saved) Object.assign(state, saved);
+setTempo(saved ? state.tempo : tempo.valueAsNumber);
 
 function setTempo(value) {
-  bpm = Math.max(+tempo.min, Math.min(+tempo.max, Math.round(value)));
-  tempo.value = bpm;
-  slower.disabled = bpm === +tempo.min;
-  faster.disabled = bpm === +tempo.max;
+  const previous = state.tempo;
+  state.tempo = Math.max(+tempo.min, Math.min(+tempo.max, Math.round(value)));
+  if (previous !== state.tempo) {
+    // Keep the original notes even when pitch drift is enabled.
+    const original = loadComposition();
+    saveComposition(original?.preset ?? "0", original ?? state);
+  }
+  update();
+  tempo.value = state.tempo;
+  slower.disabled = state.tempo === +tempo.min;
+  faster.disabled = state.tempo === +tempo.max;
 }
 tempo.oninput = () => {
   if (tempo.value && tempo.validity.valid) setTempo(tempo.valueAsNumber);
 };
-tempo.onchange = () => setTempo(tempo.value ? tempo.valueAsNumber : bpm);
-slower.onclick = () => setTempo(bpm - 1);
-faster.onclick = () => setTempo(bpm + 1);
+tempo.onchange = () => setTempo(tempo.value ? tempo.valueAsNumber : state.tempo);
+slower.onclick = () => setTempo(state.tempo - 1);
+faster.onclick = () => setTempo(state.tempo + 1);
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const style = getComputedStyle(document.body);
@@ -35,7 +48,9 @@ const messages = [
 ];
 let timer,
   lastTime,
-  beats = 0;
+  beats = 0,
+  stepCount = -1,
+  lastStep;
 
 function draw(move = false) {
   const w = canvas.width,
@@ -54,7 +69,7 @@ function draw(move = false) {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = style.color;
   ctx.font = "13px KeletiPoster, " + style.fontFamily;
-  const offset = Math.round(w * ((beats % notes.length) / notes.length));
+  const offset = Math.round(w * ((beats % 8) / 8));
   // Draw the part crossing the right edge at the left edge in the same frame.
   for (const shift of [offset, offset - w]) {
     for (const [i, { x, y, width }] of boxes.entries()) {
@@ -74,35 +89,27 @@ function draw(move = false) {
   }
 }
 
-const audio = new AudioContext();
-const notes = [
-  220, 330, 440, 523.25, 392, 330, 261.63, 330, 196, 293.66, 392, 440, 523.25,
-  392, 330, 261.63,
-];
-
-function pulse(beat) {
-  const t = audio.currentTime;
-  const tone = audio.createOscillator();
-  const level = audio.createGain();
-  tone.type = "triangle";
-  tone.frequency.value = notes[beat % notes.length];
-  level.gain.setValueAtTime(0, t);
-  level.gain.linearRampToValueAtTime(beat % 4 ? 0.075 : 0.12, t + 0.006);
-  level.gain.exponentialRampToValueAtTime(0.0001, t + 0.21);
-  tone.connect(level).connect(audio.destination);
-  tone.start(t);
-  tone.stop(t + 0.22);
-}
-
 function tick(now) {
   const previous = Math.floor(beats);
-  if (lastTime !== undefined) beats += ((now - lastTime) * bpm) / 60000;
+  if (audio?.state === "running") {
+    const time = audio.currentTime;
+    state.events = state.events.filter((event) => {
+      if (event.t > time) return true;
+      if (event.step !== undefined) {
+        stepCount++;
+        lastStep = event;
+      }
+      return false;
+    });
+    if (lastStep) {
+      const fraction = Math.min(1, (time - lastStep.t) / lastStep.duration);
+      beats = (stepCount + fraction) / 4;
+    }
+  } else if (lastTime !== undefined) {
+    beats += ((now - lastTime) * state.tempo) / 60000;
+  }
   lastTime = now;
-  const beat = Math.floor(beats);
-  const moved = beat !== previous;
-  if (moved && music.ariaPressed === "true" && audio.state === "running")
-    pulse(beat);
-  draw(moved);
+  draw(Math.floor(beats) !== previous);
   timer = requestAnimationFrame(tick);
 }
 
@@ -124,8 +131,9 @@ new ResizeObserver(() => {
 }).observe(canvas);
 poster.onclick = pause.onclick = () => play(timer === null);
 function syncAudio() {
-  if (timer !== null && music.ariaPressed === "true") audio.resume();
-  else audio.suspend();
+  if (timer === null || music.ariaPressed !== "true") audio?.suspend();
+  else if (!state.playing) toggle();
+  else audio.resume();
 }
 music.onclick = () => {
   music.ariaPressed = String(music.ariaPressed !== "true");
@@ -134,7 +142,7 @@ music.onclick = () => {
 // Browsers can keep the context suspended until the first user gesture.
 function unlockAudio() {
   if (
-    audio.state === "suspended" &&
+    audio?.state === "suspended" &&
     timer !== null &&
     music.ariaPressed === "true"
   )
@@ -142,14 +150,16 @@ function unlockAudio() {
 }
 document.addEventListener("click", unlockAudio);
 document.addEventListener("keydown", unlockAudio);
-back.onclick = () => {
-  if (
-    document.referrer &&
-    new URL(document.referrer).origin === location.origin &&
-    history.length === 1
-  )
-    window.close();
-};
+window.addEventListener("pagehide", () => audio?.suspend());
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  const current = loadComposition();
+  if (current) {
+    Object.assign(state, current);
+    setTempo(current.tempo);
+  }
+  syncAudio();
+});
 
 document.addEventListener("visibilitychange", () => {
   lastTime = undefined;

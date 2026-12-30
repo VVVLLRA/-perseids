@@ -1,5 +1,5 @@
 @import "tokens.css";
-@import "base.css?v=5";
+@import "base.css?v=6";
 
 :root {
   --poster-black: #080808;
@@ -48,11 +48,6 @@ h1 a {
   justify-content: center;
   text-decoration: none;
 }
-h1 svg {
-  width: 36px;
-  height: 36px;
-  fill: currentColor;
-}
 button,
 a,
 input {
@@ -66,6 +61,7 @@ dialog button,
 input {
   padding: 0 var(--space-sm);
   border: var(--rule);
+  border-radius: 0;
   height: 44px;
   text-decoration: none;
   align-content: center;
@@ -164,10 +160,6 @@ dialog p {
     width: 100%;
     height: 44px;
     font-size: 22px;
-  }
-  h1 svg {
-    width: 24px;
-    height: 24px;
   }
   .controls {
     grid-area: 2 / 1 / 3 / -1;

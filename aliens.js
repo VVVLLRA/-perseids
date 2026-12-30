@@ -29,5 +29,5 @@ const aliens = [
     })
     .join(""),
 );
-const alienPath = aliens[0];
+const alienPath = aliens[8];
 const sprites = aliens.map((path) => new Path2D(path));
