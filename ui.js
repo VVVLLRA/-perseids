@@ -493,6 +493,11 @@ document.addEventListener("keydown", (e) => {
     e.target.matches("input,select")
   )
     return;
+  if (["Backquote", "Backslash"].includes(e.code)) {
+    e.preventDefault();
+    $("#tools").children[0].click();
+    return;
+  }
   if (e.key === "Delete" || e.key === "Backspace") {
     e.preventDefault();
     const cell = e.target.closest(".cell");
