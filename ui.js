@@ -24,6 +24,41 @@ function fitInstrument() {
 fitInstrument();
 window.addEventListener("resize", fitInstrument);
 
+const undoStack = [];
+let lastUndo;
+function checkpoint() {
+  const snapshot = JSON.stringify({
+    tempo: s.tempo,
+    active: s.active,
+    voices: s.voices,
+    live: s.live,
+  });
+  if (snapshot === lastUndo) return;
+  undoStack.push(snapshot);
+  if (undoStack.length > 100) undoStack.shift();
+  lastUndo = snapshot;
+}
+document.addEventListener("keydown", (e) => {
+  if (
+    e.key.toLowerCase() !== "z" ||
+    !(e.metaKey || e.ctrlKey) ||
+    e.altKey ||
+    e.shiftKey ||
+    $("dialog")?.open
+  ) return;
+  e.preventDefault();
+  const previous = undoStack.pop();
+  if (!previous) return;
+  const snapshot = JSON.parse(previous);
+  Object.assign(s, snapshot);
+  lastUndo = undoStack.at(-1);
+  render();
+  showTempo();
+  update();
+  showLive();
+  saveComposition("");
+});
+
 const symbols = ["star", "meteor", "alien"];
 const paths = {
   alien: alienPath,
@@ -76,6 +111,7 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) setTempo(loadComposition()?.tempo ?? s.tempo);
 });
 $("#preset").onchange = (e) => {
+  checkpoint();
   preset(+e.target.value);
   render();
   update();
@@ -87,6 +123,7 @@ function showTempo() {
   $("#faster").disabled = s.tempo >= +tempo.max;
 }
 function setTempo(value) {
+  checkpoint();
   s.tempo = value;
   showTempo();
   update();
@@ -130,16 +167,19 @@ function showLive() {
 $("#overdub").onclick = () => {
   recording = !recording;
   if (recording) {
+    checkpoint();
     s.live.mute = false;
     if (!s.playing) toggle();
   }
   transport();
 };
 $("#liveMute").onclick = () => {
+  checkpoint();
   s.live.mute = !s.live.mute;
   showLive();
 };
 $("#liveClear").onclick = () => {
+  checkpoint();
   s.live.notes = [];
   s.live.mute = false;
   recording = false;
@@ -190,6 +230,7 @@ let tool = 0;
     ["Рисовать", "Перемещать", "Размер", "Стирать", "Случайная партия"][i],
     () => {
       if (i === 4) {
+        checkpoint();
         randomize(voice());
         refresh();
         return;
@@ -250,6 +291,7 @@ function render() {
       v.mute ? "mute" : "sound",
       v.mute ? "Включить" : "Заглушить",
       () => {
+        checkpoint();
         v.mute = !v.mute;
         update();
         render();
@@ -264,6 +306,7 @@ function render() {
         null,
         "",
         () => {
+          checkpoint();
           if (v.notes[i]) v.notes[i] = null;
           else preview(v, (v.notes[i] = { y: 10, v: 72 }), i);
           refresh();
@@ -283,6 +326,7 @@ function render() {
       return b;
     });
     button(row, "trash", "Очистить дорожку", () => {
+      checkpoint();
       v.notes.fill(null);
       refresh();
     });
@@ -312,6 +356,7 @@ function render() {
     el.value = v[k];
     el.title = k === "wave" ? "Форма волны" : "Фильтр";
     el.onchange = () => {
+      checkpoint();
       v[k] = +el.value;
       update();
     };
@@ -355,11 +400,16 @@ function knob(parent, v, k) {
     el.setAttribute("aria-valuenow", v[k]);
   }
   function set(x) {
+    if (v[k] === +clamp(x, max, min).toFixed(step < 1 ? 1 : 0)) return;
+    if (!el.dataset.undoing) checkpoint();
     v[k] = +clamp(x, max, min).toFixed(step < 1 ? 1 : 0);
     update();
     draw();
   }
+  let startValue, gestureSnapshot;
   el.onpointerdown = (e) => {
+    startValue = v[k];
+    gestureSnapshot = lastUndo;
     if (e.pointerType === "touch" && !e.target.closest(".dial")) return;
     const y = e.clientY,
       old = v[k];
@@ -367,7 +417,14 @@ function knob(parent, v, k) {
     el.onpointermove = (e) =>
       set(old + ((y - e.clientY) * (max - min)) / (150 * scale));
   };
-  el.onlostpointercapture = () => (el.onpointermove = null);
+  el.onlostpointercapture = () => {
+    el.onpointermove = null;
+    if (startValue !== v[k] && gestureSnapshot) {
+      undoStack.pop();
+      lastUndo = undoStack.at(-1);
+      checkpoint();
+    }
+  };
   el.onkeydown = (e) => {
     if (e.key.startsWith("Arrow")) {
       e.preventDefault();
@@ -385,11 +442,13 @@ sky.onpointerdown = (e) => {
   let [i, y] = coords(e);
   const v = voice();
   if (e.button === 2 || tool === 3) {
+    if (v.notes[i]) checkpoint();
     v.notes[i] = null;
     refresh();
     return;
   }
   if (tool && !v.notes[i]) return;
+  checkpoint();
   const n = (v.notes[i] ??= { y, v: 75 }),
     old = n.v,
     top = e.clientY;
@@ -434,6 +493,23 @@ document.addEventListener("keydown", (e) => {
     e.target.matches("input,select")
   )
     return;
+  if (e.key === "Delete" || e.key === "Backspace") {
+    e.preventDefault();
+    const cell = e.target.closest(".cell");
+    if (cell) {
+      const row = cell.closest(".row");
+      const voiceId = [...document.querySelectorAll(".row")].indexOf(row);
+      const noteIndex = [...row.querySelectorAll(".cell")].indexOf(cell);
+      if (s.voices[voiceId].notes[noteIndex]) {
+        checkpoint();
+        s.voices[voiceId].notes[noteIndex] = null;
+        refresh();
+      }
+    } else {
+      $("#tools").children[3].click();
+    }
+    return;
+  }
   if (e.code === "Space") {
     e.preventDefault();
     $("#play").click();
@@ -443,6 +519,7 @@ document.addEventListener("keydown", (e) => {
     const i = row.indexOf(e.code);
     if (i < 0) continue;
     e.preventDefault();
+    if (recording) checkpoint();
     playKey(id, i + 5, recording);
     if (recording) showLive();
     break;
