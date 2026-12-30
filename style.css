@@ -323,7 +323,7 @@ output {
 .row button {
   height: 32px;
 }
-.voice {
+.voice, #overdub {
   width: 134px;
   justify-content: flex-start;
 }
@@ -700,5 +700,77 @@ dialog::backdrop {
   }
   button {
     touch-action: manipulation;
+  }
+}
+#lanes {
+  display: contents;
+}
+#live, #liveSteps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+#live {
+  grid-column: 1 / -1;
+  border-top: var(--rule);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+#overdub[aria-pressed="true"] svg {
+  display: none;
+}
+#overdub[aria-pressed="true"] {
+  justify-content: center;
+}
+#live button {
+  height: 32px;
+}
+#liveSteps {
+  flex: 1;
+  gap: 4px;
+}
+@media (min-width: 901px) {
+  #liveSteps i:nth-child(4n + 5) { margin-left: var(--space-xs); }
+}
+@media (min-width: 741px) and (max-width: 900px) {
+  #live { gap: var(--space-2xs); }
+  #overdub { width: 116px; font-size: 15px; }
+  #liveMute, #liveClear { width: 44px; }
+  #liveSteps { gap: var(--space-3xs); }
+  #liveSteps i:nth-child(4n + 5) { margin-left: var(--space-3xs); }
+}
+#liveSteps i {
+  flex: 1;
+  height: 14px;
+  border: var(--rule);
+}
+#liveSteps .filled {
+  background: var(--color-ink);
+}
+#liveSteps .now {
+  outline: 1px solid;
+  outline-offset: 1px;
+}
+#liveSteps.silent {
+  opacity: 0.4;
+}
+@media (max-width: 740px) {
+  #live {
+    display: grid;
+    grid-template-columns: 1fr 1fr 44px;
+    gap: 4px;
+  }
+  #overdub { justify-content: center; }
+  #liveMute:after {
+    content: attr(aria-label);
+  }
+  #liveSteps {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  #live button {
+    width: auto;
+    height: 44px;
+    font-size: 15px;
+    padding: 0;
   }
 }

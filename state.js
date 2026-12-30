@@ -27,6 +27,7 @@ export const state = {
   step: -1,
   voices: [],
   events: [],
+  live: { notes: [], mute: false },
 };
 export const clamp = (n, max, min = 0) => Math.max(min, Math.min(max, n));
 export const pick = (n) => Math.floor(Math.random() * n);

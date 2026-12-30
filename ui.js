@@ -1,4 +1,4 @@
-import { loadComposition, saveComposition } from "./composition.js?v=2";
+import { loadComposition, saveComposition } from "./composition.js?v=3";
 import {
   state as s,
   names,
@@ -10,7 +10,7 @@ import {
   clamp,
 } from "./state.js";
 import { start, stream, update } from "./audio.js";
-import { toggle, hit, reset } from "./sequencer.js";
+import { toggle, hit, reset, playKey } from "./sequencer.js?v=2";
 import { coords, animate } from "./sky.js?v=2";
 const $ = (q) => document.querySelector(q),
   voice = () => s.voices[s.active],
@@ -109,7 +109,46 @@ $("#stop").onclick = () => {
   reset();
   transport();
 };
+let recording = false;
+const liveSteps = Array.from({ length: 16 }, () =>
+  $("#liveSteps").appendChild(document.createElement("i")),
+);
+$("#liveClear").innerHTML = icon("trash");
+function showLive() {
+  $("#overdub span").textContent = recording ? "● Записать" : "Свой слой";
+  $("#overdub").title = recording ? "Завершить запись слоя" : "Записать живую игру с клавиатуры";
+  $("#overdub").setAttribute("aria-pressed", recording);
+  const mute = $("#liveMute");
+  mute.innerHTML = icon(s.live.mute ? "mute" : "sound");
+  mute.title = s.live.mute ? "Включить живой слой" : "Заглушить живой слой";
+  mute.setAttribute("aria-label", s.live.mute ? "Включить" : "Заглушить");
+  $("#liveMute").disabled = $("#liveClear").disabled = !s.live.notes.length;
+  $("#liveSteps").classList.toggle("silent", s.live.mute);
+  for (const cell of liveSteps) cell.classList.remove("filled");
+  for (const note of s.live.notes) liveSteps[note.step].classList.add("filled");
+}
+$("#overdub").onclick = () => {
+  recording = !recording;
+  if (recording) {
+    s.live.mute = false;
+    if (!s.playing) toggle();
+  }
+  transport();
+};
+$("#liveMute").onclick = () => {
+  s.live.mute = !s.live.mute;
+  showLive();
+};
+$("#liveClear").onclick = () => {
+  s.live.notes = [];
+  s.live.mute = false;
+  recording = false;
+  showLive();
+};
+showLive();
 function transport() {
+  if (!s.playing) recording = false;
+  showLive();
   $("#play").innerHTML = icon(s.playing ? "pause" : "play");
   refresh();
 }
@@ -165,6 +204,7 @@ let tool = 0;
 });
 const cells = [];
 function refresh() {
+  liveSteps.forEach((cell, i) => cell.classList.toggle("now", i === s.step));
   $("#position").textContent =
     String(Math.max(1, s.step + 1)).padStart(2, "0") + " / 16";
   s.voices.forEach((v, j) =>
@@ -189,13 +229,13 @@ function select(j) {
 }
 function render() {
   showTempo();
-  $("#tracks").replaceChildren();
+  $("#lanes").replaceChildren();
   s.voices.forEach((v, j) => {
     const row = document.createElement("div");
     row.className =
       "row" + (j === s.active ? " chosen" : "") + (v.mute ? " muted" : "");
     row.style.setProperty("--c", j ? "var(--gold)" : "var(--violet)");
-    $("#tracks").append(row);
+    $("#lanes").append(row);
     const selector = button(
       row,
       symbols[j],
@@ -379,6 +419,11 @@ sky.onwheel = (e) => {
     refresh();
   }
 };
+const keyRows = [
+  [..."QWERTYUIOP"].map(k => "Key" + k).concat("BracketLeft", "BracketRight"),
+  [..."ASDFGHJKL"].map(k => "Key" + k).concat("Semicolon", "Quote"),
+  [..."ZXCVBNM"].map(k => "Key" + k).concat("Comma", "Period"),
+];
 document.addEventListener("keydown", (e) => {
   if (
     e.repeat ||
@@ -394,17 +439,14 @@ document.addEventListener("keydown", (e) => {
     $("#play").click();
   }
   if (["1", "2", "3"].includes(e.key)) select(+e.key - 1);
-  const i = [
-    "KeyA",
-    "KeyS",
-    "KeyD",
-    "KeyF",
-    "KeyG",
-    "KeyH",
-    "KeyJ",
-    "KeyK",
-  ].indexOf(e.code);
-  if (i >= 0) preview(voice(), { y: i + 5, v: 90 }, i * 2);
+  for (const [id, row] of keyRows.entries()) {
+    const i = row.indexOf(e.code);
+    if (i < 0) continue;
+    e.preventDefault();
+    playKey(id, i + 5, recording);
+    if (recording) showLive();
+    break;
+  }
 });
 render();
 animate(refresh);

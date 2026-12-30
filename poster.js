@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { ctx as audio, update } from "./audio.js";
-import { toggle } from "./sequencer.js";
-import { loadComposition, saveComposition } from "./composition.js?v=2";
+import { toggle } from "./sequencer.js?v=2";
+import { loadComposition, saveComposition } from "./composition.js?v=3";
 
 const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d");
