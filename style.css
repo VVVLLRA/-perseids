@@ -17,7 +17,7 @@ body:has(#sky):not(:has(#run)) {
   display: grid;
   gap: var(--space-xs);
   grid-template-columns: 320px minmax(0, 1fr);
-  grid-template-rows: 68px minmax(520px, 1fr) auto;
+  grid-template-rows: 68px minmax(548px, 1fr) auto;
 }
 header,
 main,
@@ -162,9 +162,29 @@ label {
   height: 100%;
   background: var(--color-ink);
 }
+.preset-field {
+  position: relative;
+}
+.preset-field::after {
+  content: "";
+  position: absolute;
+  right: var(--space-sm);
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
 #preset {
+  display: block;
+  appearance: none;
   height: 44px;
   width: 196px;
+  text-align: center;
+  text-align-last: center;
+  padding: var(--space-2xs) var(--space-lg) 0 var(--space-xs);
 }
 main {
   grid-column: 2;
@@ -203,6 +223,8 @@ canvas {
 }
 #tools button {
   flex: 1;
+  line-height: 1.2;
+  padding-block: var(--space-xs) var(--space-2xs);
 }
 #panel {
   grid-row: 2;
@@ -232,15 +254,16 @@ canvas {
 }
 h3 {
   grid-column: 1/-1;
-  font: 600 17px/24px var(--font-body);
-  padding: 0 var(--space-xs);
+  font: 600 17px/20px var(--font-body);
+  padding: var(--space-xs) var(--space-xs) var(--space-2xs);
 }
 .knob {
   display: grid;
   justify-items: center;
   align-content: start;
   font-size: 14px;
-  line-height: 1.1;
+  line-height: 1.35;
+  gap: var(--space-2xs);
   touch-action: none;
   cursor: ns-resize;
   user-select: none;
@@ -335,6 +358,32 @@ dialog::backdrop {
   float: right;
   font-size: 24px;
 }
+@media (min-width: 901px) {
+  #panel {
+    container-type: size;
+  }
+}
+@container (height < 628px) {
+  h3 {
+    padding-block: var(--space-2xs);
+  }
+  .knob {
+    gap: var(--space-3xs);
+    line-height: 1.2;
+  }
+}
+@container (height < 564px) {
+  .group {
+    row-gap: var(--space-3xs);
+    padding-bottom: var(--space-3xs);
+  }
+  h3 {
+    padding-bottom: var(--space-3xs);
+  }
+  .knob {
+    line-height: 1.15;
+  }
+}
 @media (max-width: 1100px) {
   #levels {
     display: none;
@@ -383,9 +432,8 @@ dialog::backdrop {
     width: 48px;
   }
   #preset {
-    width: clamp(136px, 40vw, 220px);
+    width: clamp(156px, 40vw, 220px);
     font-size: 16px;
-    padding: 0;
   }
   main {
     grid-column: 1;
@@ -402,11 +450,10 @@ dialog::backdrop {
   }
   #tools button {
     flex-direction: column;
-    gap: 0;
+    gap: var(--space-2xs);
     font-size: 15px;
-    line-height: 1.1;
-    height: 52px;
-    padding: 0;
+    height: 56px;
+    padding: var(--space-xs) 0 var(--space-2xs);
   }
   #tempo,
   .group select,
@@ -423,7 +470,6 @@ dialog::backdrop {
   }
   .knob {
     touch-action: pan-y;
-    gap: var(--space-2xs);
     font-size: 16px;
   }
   .dial {
@@ -583,7 +629,7 @@ dialog::backdrop {
     padding: 0;
   }
   #preset {
-    width: 142px;
+    width: 156px;
   }
 }
 
