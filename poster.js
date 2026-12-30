@@ -53,6 +53,7 @@ let timer,
   lastStep;
 let direction = 1,
   lastSpace = 0,
+  spaceTimer,
   scrollPhase = 0,
   lastDrawBeat = 0;
 
@@ -107,10 +108,20 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
   const now = performance.now();
   if (now - lastSpace < 420) {
+    clearTimeout(spaceTimer);
+    spaceTimer = null;
     direction *= -1;
     lastSpace = 0;
     draw();
-  } else lastSpace = now;
+  } else {
+    lastSpace = now;
+    const shouldRun = timer === null;
+    spaceTimer = setTimeout(() => {
+      lastSpace = 0;
+      spaceTimer = null;
+      play(shouldRun);
+    }, 420);
+  }
 });
 
 function tick(now) {
