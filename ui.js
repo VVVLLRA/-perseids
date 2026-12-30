@@ -130,13 +130,13 @@ let tool = 0;
         refresh();
         return;
       }
+      $("#tools").children[tool].setAttribute("aria-pressed", false);
       tool = i;
-      $("#tools .on").classList.remove("on");
-      b.classList.add("on");
+      b.setAttribute("aria-pressed", true);
     },
     ["Рисовать", "Двигать", "Размер", "Стирать", "Случайно"][i],
   );
-  if (!i) b.className = "on";
+  if (i < 4) b.setAttribute("aria-pressed", i === 0);
 });
 const cells = [];
 function refresh() {
@@ -171,13 +171,15 @@ function render() {
       "row" + (j === s.active ? " chosen" : "") + (v.mute ? " muted" : "");
     row.style.setProperty("--c", j ? "var(--gold)" : "var(--violet)");
     $("#tracks").append(row);
-    button(
+    const selector = button(
       row,
       symbols[j],
       "Настроить голос",
       () => select(j),
       names[j],
-    ).className = "voice";
+    );
+    selector.className = "voice";
+    selector.setAttribute("aria-pressed", j === s.active);
     button(
       row,
       v.mute ? "mute" : "sound",
@@ -293,10 +295,12 @@ function knob(parent, v, k) {
     draw();
   }
   el.onpointerdown = (e) => {
+    if (e.pointerType === "touch" && !e.target.closest(".dial")) return;
     const y = e.clientY,
       old = v[k];
     el.setPointerCapture(e.pointerId);
-    el.onpointermove = (e) => set(old + ((y - e.clientY) * (max - min)) / (150 * scale));
+    el.onpointermove = (e) =>
+      set(old + ((y - e.clientY) * (max - min)) / (150 * scale));
   };
   el.onlostpointercapture = () => (el.onpointermove = null);
   el.onkeydown = (e) => {
@@ -328,7 +332,8 @@ sky.onpointerdown = (e) => {
   sky.setPointerCapture(e.pointerId);
   sky.onpointermove = (e) => {
     const [x, y] = coords(e);
-    if (tool === 2) n.v = clamp(Math.round(old + (top - e.clientY) / scale), 100, 5);
+    if (tool === 2)
+      n.v = clamp(Math.round(old + (top - e.clientY) / scale), 100, 5);
     else if (!v.notes[x] || x === i) {
       v.notes[i] = null;
       v.notes[x] = n;
